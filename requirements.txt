@@ -1,5 +1,5 @@
-opencv-python
-mediapipe
-autopy
-pyautogui
-numpy
+flask
+gunicorn
+opencv-python-headless
+mediapipe==0.10.21
+numpy==1.26.4
