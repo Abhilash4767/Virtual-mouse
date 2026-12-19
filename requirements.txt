@@ -1,3 +1,6 @@
+opencv-python
+autopy
+pyautogui
 flask
 gunicorn
 opencv-python-headless
