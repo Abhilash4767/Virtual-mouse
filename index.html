@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GestureFlow — AI Dual-Hand Virtual Mouse Studio</title>
+  <meta name="description" content="Control your cursor, click, scroll, sketch in mid-air, and trigger shortcuts with real-time browser MediaPipe hand tracking or the Python desktop controller.">
+  <meta name="theme-color" content="#060a13">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230891b2'/><path d='M22 44V26a3 3 0 0 1 6 0v8m0-12a3 3 0 0 1 6 0v12m0-10a3 3 0 0 1 6 0v10m0-6a3 3 0 0 1 6 0v12c0 8-6 14-14 14h-2c-7 0-12-5-14-12l-2-8a3 3 0 0 1 5.6-2L22 36' fill='none' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- ================= Top Navigation ================= -->
+  <header class="topbar">
+    <a class="brand" href="#top" id="top">
+      <span class="brand-logo" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 11V6a2 2 0 0 0-4 0v4"/>
+          <path d="M14 10V4a2 2 0 0 0-4 0v6"/>
+          <path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+        </svg>
+      </span>
+      <span>
+        <span class="brand-name">GestureFlow</span>
+        <span class="brand-sub">Virtual Mouse Studio</span>
+      </span>
+    </a>
+
+    <nav class="nav-tabs" aria-label="Workspace tabs">
+      <button class="nav-tab active" data-tab="studio" type="button">Live Studio</button>
+      <button class="nav-tab" data-tab="playground" type="button">Playground</button>
+      <button class="nav-tab" data-tab="guide" type="button">Gesture Guide</button>
+      <button class="nav-tab" data-tab="desktop" type="button">Desktop Mode</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <div class="status-pill" id="globalStatusPill" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span class="status-text">Ready</span>
+      </div>
+      <button class="icon-btn" id="soundToggleBtn" type="button" title="Toggle sound effects" aria-label="Toggle sound effects">🔊</button>
+      <button class="icon-btn" id="themeToggleBtn" type="button" title="Toggle light/dark theme" aria-label="Toggle theme">☀️</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ================= TAB 1: LIVE STUDIO ================= -->
+    <section class="tab-panel active" data-panel="studio" id="studioPanel">
+      <div class="hero">
+        <div>
+          <span class="eyebrow">● 100% On-Device AI · Zero Video Upload</span>
+          <h1>Control your screen with <span class="gradient-text">dual-hand gestures.</span></h1>
+          <p>
+            Run real-time MediaPipe hand tracking directly in your browser — move the floating cursor, click targets, sketch in mid-air, trigger shortcuts, or launch the upgraded Python desktop controller locally.
+          </p>
+          <div class="hero-cta">
+            <button class="btn btn-primary" id="heroStartBtn" type="button">Launch Live Camera</button>
+            <button class="btn" id="heroDemoBtn" type="button">Try Demo Mode</button>
+            <button class="btn" data-goto-tab="guide" type="button">View 12 Gestures</button>
+          </div>
+        </div>
+
+        <div class="hero-metrics">
+          <div class="metric-card">
+            <div class="metric-val">21</div>
+            <div class="metric-label">Landmarks / hand</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">12</div>
+            <div class="metric-label">Dual-hand gestures</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val">0ms</div>
+            <div class="metric-label">Server latency</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="studio-grid">
+        <!-- Camera Viewport Card -->
+        <div class="glass-card">
+          <div class="card-header">
+            <h2 class="card-title">Live Hand-Tracking Viewport</h2>
+            <span class="hud-chip accent" id="modeChip">STANDBY</span>
+          </div>
+          <div class="card-body">
+            <div class="viewport-wrap" id="viewportWrap">
+              <video id="webcamVideo" autoplay playsinline muted></video>
+              <canvas id="overlayCanvas" width="640" height="480"></canvas>
+
+              <div class="viewport-hud-top">
+                <span class="hud-chip" id="fpsChip">0 FPS</span>
+                <span class="hud-chip">Press ESC to stop · D for demo</span>
+              </div>
+
+              <div class="viewport-flash" id="viewportFlash"></div>
+
+              <div class="stop-progress-overlay" id="stopProgressOverlay">
+                <div class="stop-progress-label">
+                  <span>Hold left fist to stop session</span>
+                  <span id="stopProgressText">2.0s</span>
+                </div>
+                <div class="progress-track">
+                  <div class="progress-fill danger" id="stopProgressFill"></div>
+                </div>
+              </div>
+
+              <div class="viewport-placeholder" id="viewportPlaceholder">
+                <div class="placeholder-ring" aria-hidden="true">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                  </svg>
+                </div>
+                <h3>Your webcam stays private on your device</h3>
+                <p>Click <strong>Start Camera</strong> for live MediaPipe AI tracking, or test the full interface instantly with <strong>Demo Mode</strong> — no webcam required.</p>
+              </div>
+            </div>
+
+            <div class="viewport-controls">
+              <button class="btn btn-primary" id="startCamBtn" type="button">Start Camera</button>
+              <button class="btn" id="demoModeBtn" type="button">Demo Mode</button>
+              <button class="btn" id="captureSnapBtn" type="button">Capture Snapshot</button>
+              <button class="btn btn-danger" id="stopCamBtn" type="button" disabled>Stop</button>
+            </div>
+
+            <div class="demo-gesture-bar" id="demoGestureBar">
+              <span class="demo-bar-label">Demo Mode — Simulate active gesture:</span>
+              <button class="btn btn-sm btn-primary" data-demo-gesture="move" type="button">Move</button>
+              <button class="btn btn-sm" data-demo-gesture="pause" type="button">Pause</button>
+              <button class="btn btn-sm" data-demo-gesture="left_click" type="button">Left Click</button>
+              <button class="btn btn-sm" data-demo-gesture="right_click" type="button">Right Click</button>
+              <button class="btn btn-sm" data-demo-gesture="double_click" type="button">Double Click</button>
+              <button class="btn btn-sm" data-demo-gesture="scroll_up" type="button">Scroll ↑</button>
+              <button class="btn btn-sm" data-demo-gesture="scroll_down" type="button">Scroll ↓</button>
+              <button class="btn btn-sm" data-demo-gesture="screenshot" type="button">Screenshot</button>
+              <button class="btn btn-sm" data-demo-gesture="select_all" type="button">Select All</button>
+              <button class="btn btn-sm" data-demo-gesture="copy" type="button">Copy</button>
+              <button class="btn btn-sm" data-demo-gesture="paste" type="button">Paste</button>
+              <button class="btn btn-sm" data-demo-gesture="stop" type="button">Stop Fist</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry & Tuning Sidebar -->
+        <aside class="sidebar-stack">
+          <div class="glass-card">
+            <div class="card-header">
+              <h2 class="card-title">Live Hand Telemetry</h2>
+            </div>
+            <div class="card-body" style="display:grid;gap:12px;">
+              <div class="hand-card right" id="rightHandCard">
+                <div class="hand-card-head">
+                  <span class="hand-role">Right Hand · Mouse</span>
+                  <span class="hand-gesture-name" id="rightGestureName">Not detected</span>
+                </div>
+                <div class="finger-pills" id="rightFingerPills"></div>
+              </div>
+
+              <div class="hand-card left" id="leftHandCard">
+                <div class="hand-card-head">
+                  <span class="hand-role">Left Hand · Shortcuts</span>
+                  <span class="hand-gesture-name" id="leftGestureName">Not detected</span>
+                </div>
+                <div class="finger-pills" id="leftFingerPills"></div>
+                <div class="pinch-meter">
+                  <div class="pinch-meter-head">
+                    <span>Screenshot Pinch (Thumb–Middle)</span>
+                    <span class="mono" id="pinchMeterValue">—</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" id="pinchMeterFill"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header">
+              <h2 class="card-title">Tracking Settings</h2>
+            </div>
+            <div class="card-body settings-grid">
+              <div class="setting-row">
+                <label for="smoothingRange"><span>Smoothing</span><span class="mono" id="smoothingVal">5</span></label>
+                <input id="smoothingRange" type="range" min="1" max="15" step="1" value="5">
+              </div>
+              <div class="setting-row">
+                <label for="marginRange"><span>Active Zone Margin</span><span class="mono" id="marginVal">100px</span></label>
+                <input id="marginRange" type="range" min="30" max="160" step="5" value="100">
+              </div>
+              <div class="setting-row">
+                <label for="sensitivityRange"><span>Cursor Speed</span><span class="mono" id="sensitivityVal">1.0×</span></label>
+                <input id="sensitivityRange" type="range" min="0.6" max="2.2" step="0.1" value="1.0">
+              </div>
+              <div class="setting-row">
+                <label for="pinchRange"><span>Pinch Threshold</span><span class="mono" id="pinchVal">0.34</span></label>
+                <input id="pinchRange" type="range" min="0.20" max="0.50" step="0.02" value="0.34">
+              </div>
+              <div class="setting-inline">
+                <span>Mirror Camera</span>
+                <label class="toggle">
+                  <input type="checkbox" id="mirrorToggle" checked>
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+              <div class="setting-inline">
+                <span>Skeleton Theme</span>
+                <select id="skeletonThemeSelect">
+                  <option value="cyan">Cyber Cyan</option>
+                  <option value="emerald">Emerald</option>
+                  <option value="rose">Neon Rose</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-header">
+              <h2 class="card-title">Recent Actions</h2>
+            </div>
+            <div class="card-body">
+              <div class="action-log" id="actionLog">
+                <div class="log-entry">
+                  <span>Waiting for gesture activity…</span>
+                  <span class="log-time">READY</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div class="quick-strip">
+        <div class="quick-chip"><span class="hand-tag right">R</span><div><strong>Move Cursor</strong><span>Index + Middle up</span></div></div>
+        <div class="quick-chip"><span class="hand-tag right">R</span><div><strong>Left Click</strong><span>Thumb + Middle up</span></div></div>
+        <div class="quick-chip"><span class="hand-tag right">R</span><div><strong>Scroll ↑ / ↓</strong><span>Index / Index + Pinky</span></div></div>
+        <div class="quick-chip"><span class="hand-tag left">L</span><div><strong>Screenshot</strong><span>Thumb + Middle pinch</span></div></div>
+        <div class="quick-chip"><span class="hand-tag left">L</span><div><strong>Stop Session</strong><span>Closed fist · 2s hold</span></div></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: PLAYGROUND ================= -->
+    <section class="tab-panel" data-panel="playground">
+      <div class="section-head">
+        <div>
+          <h2>Interactive Air Playground</h2>
+          <p>Put your hand cursor to work — pop targets, sketch neon strokes in mid-air, test scroll &amp; clipboard shortcuts, and export snapshots.</p>
+        </div>
+        <button class="btn btn-sm" data-goto-tab="studio" type="button">← Back to Studio</button>
+      </div>
+
+      <div class="playground-grid">
+        <!-- Aim Trainer -->
+        <div class="glass-card">
+          <div class="card-header">
+            <h3 class="card-title">Target Click Aim Trainer</h3>
+            <button class="btn btn-sm btn-primary" id="startAimBtn" type="button">Start 30s Round</button>
+          </div>
+          <div class="card-body">
+            <div class="aim-stats">
+              <span class="stat-badge">Score: <span id="aimScore">0</span></span>
+              <span class="stat-badge">Combo: <span id="aimCombo">0x</span></span>
+              <span class="stat-badge">Time: <span id="aimTime">30s</span></span>
+              <span class="stat-badge">Best: <span id="aimBest">0</span></span>
+            </div>
+            <div class="aim-arena" id="aimArena">
+              <div class="aim-empty">
+                <p>Click <strong>Start 30s Round</strong> and pop glowing targets with your virtual hand cursor or mouse!</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Air Sketch Canvas -->
+        <div class="glass-card">
+          <div class="card-header">
+            <h3 class="card-title">Air Sketch Canvas</h3>
+            <button class="btn btn-sm" id="airDrawToggleBtn" type="button">Air Brush: OFF</button>
+          </div>
+          <div class="card-body">
+            <div class="sketch-tools">
+              <div class="swatch-group" aria-label="Brush colors">
+                <button class="swatch active" data-color="#22d3ee" style="background:#22d3ee" type="button" aria-label="Cyan"></button>
+                <button class="swatch" data-color="#818cf8" style="background:#818cf8" type="button" aria-label="Indigo"></button>
+                <button class="swatch" data-color="#34d399" style="background:#34d399" type="button" aria-label="Emerald"></button>
+                <button class="swatch" data-color="#fbbf24" style="background:#fbbf24" type="button" aria-label="Amber"></button>
+                <button class="swatch" data-color="#fb7185" style="background:#fb7185" type="button" aria-label="Rose"></button>
+                <button class="swatch" data-color="#f8fafc" style="background:#f8fafc" type="button" aria-label="White"></button>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input id="brushSizeInput" type="range" min="2" max="18" value="5" style="width:82px;accent-color:var(--accent);" aria-label="Brush size">
+                <button class="btn btn-sm" id="clearCanvasBtn" type="button">Clear</button>
+                <button class="btn btn-sm btn-primary" id="saveCanvasBtn" type="button">Save PNG</button>
+              </div>
+            </div>
+            <div class="sketch-wrap">
+              <canvas id="airCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scroll Sandbox -->
+        <div class="glass-card">
+          <div class="card-header">
+            <h3 class="card-title">Scroll Gesture Feed</h3>
+            <span class="hud-chip">Index ↑ · Index+Pinky ↓</span>
+          </div>
+          <div class="card-body">
+            <div class="scroll-sandbox" id="scrollSandbox">
+              <div class="scroll-item"><strong>1. Smooth Active Zone</strong><span>Keep your hand inside the dashed cyan rectangle so you can reach all screen corners comfortably.</span></div>
+              <div class="scroll-item"><strong>2. Zero-Jitter Cursor</strong><span>Increase the Smoothing slider in Live Studio if your hand cursor feels overly sensitive.</span></div>
+              <div class="scroll-item"><strong>3. Scale-Invariant Pinch</strong><span>Pinch distance is normalized by palm size so Screenshot works close or far from the webcam.</span></div>
+              <div class="scroll-item"><strong>4. Dual-Hand Synergy</strong><span>Move with your Right hand while triggering Copy, Paste, or Screenshot with your Left hand.</span></div>
+              <div class="scroll-item"><strong>5. Stability Debouncing</strong><span>Discrete clicks require 3 consecutive frames so brief transitions never spam accidental actions.</span></div>
+              <div class="scroll-item"><strong>6. Built-In Safety</strong><span>Hold a closed Left fist for 2 seconds to gracefully stop either the web lab or Python desktop agent.</span></div>
+              <div class="scroll-item"><strong>7. Instant Demo Mode</strong><span>Share this link with anyone — even without a webcam they can test every gesture visually.</span></div>
+              <div class="scroll-item"><strong>8. Python Fallback</strong><span>The desktop script automatically falls back from AutoPy to PyAutoGUI if AutoPy is unavailable.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Clipboard Sandbox -->
+        <div class="glass-card">
+          <div class="card-header">
+            <h3 class="card-title">Shortcut Clipboard Sandbox</h3>
+            <span class="hud-chip">Select · Copy · Paste</span>
+          </div>
+          <div class="card-body">
+            <textarea id="sandboxTextarea" class="sandbox-textarea">Try left-hand gestures right here:
+• 3 fingers (Thumb + Index + Middle) → Select All
+• 4 fingers (no Pinky) → Copy
+• 2 fingers (Thumb + Index) → Paste</textarea>
+            <div class="clipboard-status">
+              <span id="clipboardStatusText">Buffer: empty</span>
+              <span>Synced with browser clipboard when permitted</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Snapshot Gallery -->
+        <div class="glass-card snapshot-card">
+          <div class="card-header">
+            <h3 class="card-title">Snapshot Gallery</h3>
+            <button class="btn btn-sm" id="clearSnapshotsBtn" type="button">Clear All</button>
+          </div>
+          <div class="card-body">
+            <div class="snapshot-gallery" id="snapshotGallery"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: GESTURE GUIDE ================= -->
+    <section class="tab-panel" data-panel="guide">
+      <div class="section-head">
+        <div>
+          <h2>Visual Gesture Guide</h2>
+          <p>Authentic reference photos calibrated to both the browser lab and <code>virtual_mouse.py</code>. Active poses highlight live in green!</p>
+        </div>
+        <div class="guide-controls">
+          <div class="filter-pills">
+            <button class="filter-pill active" data-filter="all" type="button">All (12)</button>
+            <button class="filter-pill" data-filter="right" type="button">Right Hand (7)</button>
+            <button class="filter-pill" data-filter="left" type="button">Left Hand (5)</button>
+          </div>
+          <input class="search-input" id="gestureSearch" type="search" placeholder="Search gesture or pattern…">
+        </div>
+      </div>
+
+      <div class="gesture-grid" id="gestureGrid"></div>
+    </section>
+
+    <!-- ================= TAB 4: DESKTOP MODE ================= -->
+    <section class="tab-panel" data-panel="desktop">
+      <div class="section-head">
+        <div>
+          <h2>Local Desktop OS Control</h2>
+          <p>Want to move your <strong>real operating system mouse</strong> across VS Code, browsers, slides, and games? Run the upgraded Python agent locally.</p>
+        </div>
+        <span class="hud-chip accent" id="desktopStateChip">CHECKING…</span>
+      </div>
+
+      <div class="desktop-grid">
+        <div class="glass-card">
+          <div class="card-header">
+            <h3 class="card-title">Desktop Launcher Bridge</h3>
+            <button class="btn btn-sm" id="desktopCheckBtn" type="button">Check Local Agent</button>
+          </div>
+          <div class="card-body">
+            <div class="mode-banner cloud" id="desktopBanner">
+              <div>
+                <strong id="desktopBannerTitle">Cloud Static Mode Active</strong>
+                <p id="desktopBannerDesc" style="margin:6px 0 0;color:var(--text-muted);font-size:0.88rem;">
+                  Hosted web apps cannot control your operating system cursor for browser security. Use Live Studio online, or run Flask locally below for full OS control.
+                </p>
+              </div>
+            </div>
+
+            <div class="desktop-form-grid">
+              <div class="field">
+                <label for="dtCamera">Camera Index</label>
+                <input id="dtCamera" type="number" min="0" max="8" value="0">
+              </div>
+              <div class="field">
+                <label for="dtSmoothing">Smoothing</label>
+                <input id="dtSmoothing" type="number" min="1" max="20" step="0.5" value="5">
+              </div>
+              <div class="field">
+                <label for="dtMargin">Active Margin (px)</label>
+                <input id="dtMargin" type="number" min="20" max="180" value="100">
+              </div>
+              <div class="field">
+                <label for="dtSensitivity">Sensitivity</label>
+                <input id="dtSensitivity" type="number" min="0.5" max="2.5" step="0.1" value="1.0">
+              </div>
+            </div>
+
+            <div style="display:flex;flex-wrap:wrap;gap:10px;">
+              <button class="btn btn-primary" id="desktopStartBtn" type="button" disabled>Start Desktop Mouse</button>
+              <button class="btn btn-danger" id="desktopStopBtn" type="button" disabled>Stop Desktop Mouse</button>
+            </div>
+            <p id="desktopDetails" class="mono" style="margin:14px 0 0;font-size:0.75rem;color:var(--text-soft);"></p>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-header">
+            <h3 class="card-title">3-Step Local Setup</h3>
+          </div>
+          <div class="card-body step-list">
+            <div class="step-item">
+              <span class="step-num">1</span>
+              <div>
+                <strong>Clone &amp; create a virtual environment</strong>
+                <div class="code-block"><button class="copy-cmd-btn" data-copy-target="cmdClone" type="button">Copy</button><span id="cmdClone">git clone https://github.com/Abhilash4767/Virtual-mouse.git
+cd Virtual-mouse
+python -m venv venv
+venv\Scripts\activate  # macOS/Linux: source venv/bin/activate</span></div>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <span class="step-num">2</span>
+              <div>
+                <strong>Install Python dependencies</strong>
+                <div class="code-block"><button class="copy-cmd-btn" data-copy-target="cmdInstall" type="button">Copy</button><span id="cmdInstall">pip install -r requirements.txt</span></div>
+              </div>
+            </div>
+
+            <div class="step-item">
+              <span class="step-num">3</span>
+              <div>
+                <strong>Launch the web bridge or CLI directly</strong>
+                <div class="code-block"><button class="copy-cmd-btn" data-copy-target="cmdRun" type="button">Copy</button><span id="cmdRun"># Web UI + OS launcher:
+python main.py
+
+# Or run the desktop controller directly:
+python virtual_mouse.py --smoothing 5 --margin 100</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>GestureFlow · Open-source Dual-Hand Virtual Mouse powered by MediaPipe &amp; OpenCV</span>
+    <span>
+      <a href="https://github.com/Abhilash4767/Virtual-mouse" target="_blank" rel="noopener noreferrer">GitHub Repository</a>
+      · Runs 100% locally in your browser
+    </span>
+  </footer>
+
+  <!-- Floating Virtual Cursor -->
+  <div class="virtual-cursor" id="virtualCursor" aria-hidden="true">
+    <span class="virtual-cursor-tag" id="virtualCursorTag">Move</span>
+  </div>
+
+  <!-- Right-Click Gesture Context Menu -->
+  <div class="gesture-context-menu" id="gestureContextMenu" role="menu">
+    <button data-ctx-action="snapshot" type="button">📸 Capture Snapshot</button>
+    <button data-ctx-action="clear-canvas" type="button">🧽 Clear Air Canvas</button>
+    <button data-ctx-action="toggle-theme" type="button">🌓 Toggle Theme</button>
+    <button data-ctx-action="scroll-top" type="button">⬆️ Back to Top</button>
+  </div>
+
+  <!-- Gesture Image Zoom Modal -->
+  <div class="modal-backdrop" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <img id="modalImg" src="" alt="">
+      <div class="modal-foot">
+        <div>
+          <strong id="modalTitle" style="display:block;font-size:1.05rem;"></strong>
+          <span id="modalDesc" style="font-size:0.84rem;color:var(--text-muted);"></span>
+        </div>
+        <button class="btn btn-sm" id="closeModalBtn" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script type="module" src="static/js/app.js"></script>
+</body>
+</html>

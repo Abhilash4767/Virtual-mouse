@@ -1,8 +1,11 @@
-opencv-python
-autopy
-pyautogui
-flask
-gunicorn
-opencv-python-headless
+# Web dashboard & local launcher
+flask>=3.0.0
+gunicorn>=21.2.0
+
+# Desktop computer vision virtual mouse (local machine with webcam & display)
+opencv-python>=4.8.0
 mediapipe==0.10.21
 numpy==1.26.4
+pyautogui>=0.9.54
+# Optional faster cursor backend (falls back automatically to PyAutoGUI if absent)
+autopy>=4.0.0; sys_platform == "win32" or (sys_platform == "linux" and python_version < "3.12")
