@@ -1,6 +1,6 @@
 [build]
-  publish = "."
-  command = "echo 'Static GestureFlow app ready - no build step required'"
+  publish = "dist"
+  command = "rm -rf dist && mkdir -p dist && cp index.html dist/ && cp -r static dist/"
 
 [[headers]]
   for = "/*"

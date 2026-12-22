@@ -12,6 +12,9 @@ __pycache__/
 dist/
 build/
 
+# Netlify local state
+.netlify/
+
 # Environment & secrets
 .env
 .env.*
