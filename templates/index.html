@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gesture Virtual Mouse</title>
+<style>
+    body {
+        margin: 0;
+        font-family: 'Segoe UI', sans-serif;
+        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    .container {
+        text-align: center;
+        background: rgba(255,255,255,0.75);
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        backdrop-filter: blur(12px);
+    }
+
+    h1 {
+        margin-bottom: 30px;
+        font-size: 32px;
+        color: #0d47a1;
+        font-weight: 700;
+    }
+
+    .btn {
+        display: inline-block;
+        padding: 18px 35px;
+        margin: 15px;
+        background: #0d47a1;
+        color: white;
+        font-size: 18px;
+        border-radius: 12px;
+        cursor: pointer;
+        transition: 0.25s;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .btn:hover {
+        background: #08306b;
+        transform: translateY(-3px);
+    }
+
+    /* -------- Popup Overlay -------- */
+    #helpPopup {
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.70);
+        display: none;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #helpContent {
+        width: 75%;
+        height: 85%;
+        background: white;
+        padding: 25px;
+        border-radius: 20px;
+        overflow-y: auto;
+        animation: fadeIn 0.3s ease-in-out;
+    }
+
+    @keyframes fadeIn {
+        from { transform: scale(0.8); opacity: 0; }
+        to   { transform: scale(1);   opacity: 1; }
+    }
+
+    h2 {
+        text-align: center;
+        margin-bottom: 20px;
+        color: #0d47a1;
+    }
+
+    .gesture-box {
+        display: flex;
+        align-items: center;
+        background: #f5f5f5;
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    }
+
+    .gesture-box img {
+        width: 130px;
+        margin-right: 20px;
+        border-radius: 10px;
+    }
+
+    .close-btn {
+        background: red;
+        padding: 12px 25px;
+        border-radius: 8px;
+        color: white;
+        font-size: 18px;
+        margin-top: 10px;
+        cursor: pointer;
+        display: block;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Gesture Virtual Mouse</h1>
+
+    <div class="btn" onclick="runScript()">Start Virtual Mouse</div>
+    <div class="btn" onclick="openHelp()">Help / Gesture Guide</div>
+</div>
+
+<!-- ---------- HELP POPUP BOX ---------- -->
+<div id="helpPopup">
+    <div id="helpContent">
+        <h2>Gesture Guide</h2>
+
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/Move.jpg') }}">
+            <div>
+                <h3>Move Cursor</h3>
+                <p>Index + Middle Finger Up (Thumb inside)</p>
+            </div>
+        </div>
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/pause.jpg') }}">
+
+            <div>
+                <h3>Pause movement</h3>
+                <p>Index + Middle finger + Thumb out</p>
+            </div>
+        </div>
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/left_click.jpg') }}">
+            <div>
+                <h3>Left Click</h3>
+                <p>Thumb + Middle Finger Gesture</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+           <img src="{{ url_for('static', filename='images/right_click.jpg') }}">
+            <div>
+                <h3>Right Click</h3>
+                <p>Thumb + Index / Middle Variation</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+             <img src="{{ url_for('static', filename='images/scroll_up.jpg') }}">
+            <div>
+                <h3>Scroll Up</h3>
+                <p>Index Finger Up</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+           <img src="{{ url_for('static', filename='images/scroll_down.jpg') }}">
+            <div>
+                <h3>Scroll Down</h3>
+                <p>Index + Pinky Finger Up</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/screenshot.jpg') }}">
+            <div>
+                <h3>Screenshot</h3>
+                <p>Thumb + Middle Finger Pinch</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/select_all.jpg') }}">
+            <div>
+                <h3>Select All</h3>
+                <p>First 3 Fingers Up</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/copy.jpg') }}">
+            <div>
+                <h3>Copy</h3>
+                <p>4 Fingers Up (Thumb inside)</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/paste.jpg') }}">
+            <div>
+                <h3>Paste</h3>
+                <p>Index + Thumb Open</p>
+            </div>
+        </div>
+
+        <div class="gesture-box">
+            <img src="{{ url_for('static', filename='images/stop.jpg') }}">
+
+            <div>
+                <h3>Stop Application</h3>
+                <p>Closed Fist Held for 2 Seconds</p>
+            </div>
+        </div>
+
+
+        <button class="close-btn" onclick="closeHelp()">Close</button>
+    </div>
+</div>
+
+<script>
+function runScript() {
+    fetch("/run-gesture-script")
+        .then(res => alert("Virtual Mouse Started"))
+        .catch(err => alert("Backend error. Make sure server route exists."));
+}
+
+function openHelp() {
+    document.getElementById("helpPopup").style.display = "flex";
+}
+
+function closeHelp() {
+    document.getElementById("helpPopup").style.display = "none";
+}
+</script>
+
+</body>
+</html>
